@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub ユーザー情報表示ツール</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-100 min-h-screen flex items-center justify-center p-4">
+
+  <main class="w-full max-w-md bg-white rounded-2xl shadow-md p-6">
+    <h1 class="text-xl font-bold text-slate-800 mb-4 text-center">
+      GitHub ユーザー検索
+    </h1>
+
+    <!-- フォームにするとEnterキーでも送信できる -->
+    <form id="searchForm" class="flex gap-2 mb-6">
+      <input
+        id="usernameInput"
+        type="text"
+        placeholder="例: negi361"
+        class="flex-1 px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"
+      />
+      <button
+        type="submit"
+        class="px-4 py-2 bg-indigo-600 text-white font-medium rounded-lg hover:bg-indigo-700 transition cursor-pointer"
+      >
+        検索
+      </button>
+    </form>
+
+    <!-- メッセージ表示エリア（エラー・読み込み中） -->
+    <p id="statusMessage" class="text-center text-sm text-slate-500 hidden"></p>
+
+    <!-- ユーザー情報カード -->
+    <div id="resultCard" class="hidden border border-slate-200 rounded-xl p-5 bg-slate-50">
+      <div class="flex items-center gap-4 mb-4">
+        <img
+          id="avatar"
+          src=""
+          alt="アバター画像"
+          class="w-16 h-16 rounded-full border border-slate-300 object-cover"
+        />
+        <div>
+          <h2 id="userName" class="text-lg font-bold text-slate-800"></h2>
+          <p class="text-sm text-slate-500">
+            フォロワー: <span id="followers" class="font-semibold text-slate-700"></span>
+          </p>
+        </div>
+      </div>
+      <p id="userBio" class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"></p>
+    </div>
+  </main>
+
+  <script>
+    const searchForm = document.getElementById('searchForm');
+    const usernameInput = document.getElementById('usernameInput');
+    const statusMessage = document.getElementById('statusMessage');
+    const resultCard = document.getElementById('resultCard');
+
+    const avatarEl = document.getElementById('avatar');
+    const userNameEl = document.getElementById('userName');
+    const followersEl = document.getElementById('followers');
+    const userBioEl = document.getElementById('userBio');
+
+    // メッセージ表示用ヘルパー
+    function showStatus(text, isError = false) {
+      statusMessage.textContent = text;
+      statusMessage.className = isError
+        ? 'text-center text-sm text-red-600 font-medium'
+        : 'text-center text-sm text-slate-500';
+      resultCard.classList.add('hidden');
+    }
+
+    // API取得と描画
+    async function fetchGitHubUser(username) {
+      const url = `https://api.github.com/users/${encodeURIComponent(username)}`;
+      showStatus('読み込み中...');
+
+      try {
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          // 404などの場合
+          showStatus('ユーザーが見つかりませんでした', true);
+          return;
+        }
+
+        const data = await response.json();
+        // 要件の「Consoleで確認」用
+        console.log('GitHub API レスポンス:', data);
+
+        // 画面に反映（nullの場合のフォールバックを用意）
+        avatarEl.src = data.avatar_url;
+        avatarEl.alt = `${data.login}のアバター画像`;
+        userNameEl.textContent = data.name || data.login;
+        followersEl.textContent = data.followers;
+        userBioEl.textContent = data.bio || '自己紹介は設定されていません。';
+
+        statusMessage.classList.add('hidden');
+        resultCard.classList.remove('hidden');
+      } catch (error) {
+        console.error('通信エラー:', error);
+        showStatus('通信に失敗しました。時間をおいて再度お試しください。', true);
+      }
+    }
+
+    searchForm.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const username = usernameInput.value.trim();
+
+      if (!username) {
+        showStatus('ユーザー名を入力してください', true);
+        return;
+      }
+
+      fetchGitHubUser(username);
+    });
+  </script>
+</body>
+</html>
